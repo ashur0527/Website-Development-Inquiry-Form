@@ -24,7 +24,7 @@
           <h2>大約 5 分鐘完成</h2>
           <p>分享商家的故事與您喜歡的方向，讓我們從品牌出發，展開網站設計的第一步。</p>
           <div class="progress-wrap" aria-hidden="true"><span class="progress-bar" id="progressBar"></span></div>
-          <p class="progress-text" id="progressText">已完成 0 / 10 項</p>
+          <p class="progress-text" id="progressText">已完成 0 / 11 項</p>
           <ul class="gentle-list">
             <li>商家背景與服務內容</li>
             <li>現有網站與素材授權</li>
@@ -39,9 +39,9 @@
           </div>
 
           <div class="form-section">
-            <h2><label for="address">店家地址</label><span class="field-tag optional">選填</span></h2>
-            <p class="field-hint" id="address-hint">如有實體門市，請提供希望公開於網站的完整營業地址；無實體門市可留白。</p>
-            <input id="address" name="address" type="text" maxlength="500" autocomplete="street-address" aria-describedby="address-hint" placeholder="縣市、行政區、路段、門牌與樓層" />
+            <h2><label for="address">店家地址</label><span class="field-tag">必填</span></h2>
+            <p class="field-hint" id="address-hint">請提供完整營業地址，包含縣市、行政區、路段、門牌與樓層。</p>
+            <input id="address" name="address" type="text" maxlength="500" autocomplete="street-address" aria-describedby="address-hint" placeholder="請填寫店家的完整營業地址" required />
           </div>
 
           <div class="form-section" role="group" aria-labelledby="website-heading">
@@ -83,6 +83,13 @@
           </div>
 
           <div class="form-section">
+            <h2><label for="materialsUrl">品牌素材雲端連結</label><span class="field-tag optional">選填</span></h2>
+            <p class="field-hint" id="materials-hint">請將實作或作品照片、影片、Logo 圖示等相關素材，整理至 Google 雲端硬碟資料夾，並在下方貼上分享連結。</p>
+            <p class="field-hint" id="materials-sharing-hint">分享前，請將「一般存取權」設為「知道連結的任何人」，並提供「檢視者」權限，方便工程師檢視與下載素材。</p>
+            <input id="materialsUrl" name="materialsUrl" type="text" inputmode="url" maxlength="1000" spellcheck="false" autocomplete="off" aria-describedby="materials-hint materials-sharing-hint" placeholder="https://drive.google.com/drive/folders/…" />
+          </div>
+
+          <div class="form-section">
             <h2><label for="businessIntro">商家簡介與品牌特色</label><span class="field-tag optional">選填</span></h2>
             <p class="field-hint" id="intro-hint">請簡要介紹品牌理念、經營特色或專業優勢，幫助我們傳達商家價值，建立鮮明的品牌形象。</p>
             <textarea id="businessIntro" name="businessIntro" rows="4" maxlength="1000" aria-describedby="intro-hint" placeholder="例如：我們是專注手作甜點的工作室，堅持使用在地食材，希望讓顧客感受到用心與溫度。"></textarea>
@@ -102,9 +109,10 @@
             </div>
           </div>
 
-          <div class="form-section" role="group" aria-labelledby="style-heading">
-            <h2 id="style-heading">網站風格與整體色調<span class="field-tag optional">選填</span></h2>
-            <div class="choice-grid">
+          <div class="form-section" role="group" aria-labelledby="style-heading" aria-describedby="style-hint">
+            <h2 id="style-heading">網站風格與整體色調</h2>
+            <p class="field-hint" id="style-hint">網站風格可選填，最多選擇 2 項；請務必填寫下方偏好的整體色調。</p>
+            <div class="choice-grid" role="group" aria-label="網站風格，最多選擇兩項" aria-describedby="styleSelectionStatus">
               <label class="choice-card"><input type="checkbox" name="style" value="清爽簡約" /><span>清爽簡約</span></label>
               <label class="choice-card"><input type="checkbox" name="style" value="溫暖親切" /><span>溫暖親切</span></label>
               <label class="choice-card"><input type="checkbox" name="style" value="專業可靠" /><span>專業可靠</span></label>
@@ -112,7 +120,8 @@
               <label class="choice-card"><input type="checkbox" name="style" value="高級精緻" /><span>高級精緻</span></label>
               <label class="choice-card"><input type="checkbox" name="style" value="自然療癒" /><span>自然療癒</span></label>
             </div>
-            <label class="color-field" for="colors"><span>偏好的整體色調</span><input id="colors" name="colors" type="text" maxlength="500" placeholder="例如：白色搭配深綠色、柔和暖色系，或希望避免的顏色" /></label>
+            <p class="field-hint style-selection-status" id="styleSelectionStatus" role="status" aria-live="polite">最多選擇 2 項，目前已選擇 0 項。</p>
+            <label class="color-field" for="colors"><span>偏好的整體色調<span class="field-tag">必填</span></span><input id="colors" name="colors" type="text" maxlength="500" placeholder="例如：白色搭配深綠色、柔和暖色系，或希望避免的顏色" required /></label>
           </div>
 
           <div class="actions">

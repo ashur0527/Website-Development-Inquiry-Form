@@ -137,6 +137,7 @@ h2 { margin-bottom: 14px; font-size: 22px; line-height: 1.5; }
 .field-tag { display: inline-block; margin-left: 12px; color: #6d473c; font-size: 13px; font-weight: 500; vertical-align: middle; white-space: nowrap; }
 .field-tag.optional { color: #625d57; }
 .color-field { display: block; margin-top: 20px; }
+.style-selection-status { margin: 14px 0 0; }
 input[readonly] { color: var(--muted); background: #efeee9; }
 .radio-stack span { position: relative; padding: 15px 18px 15px 48px; }
 .radio-stack span::before { content: ""; position: absolute; left: 18px; width: 14px; height: 14px; border: 2px solid rgba(104, 119, 93, 0.54); border-radius: 999px; background: #fff; }
