@@ -362,9 +362,9 @@ function frontend(fetcher, endpoint = 'https://script.google.com/macros/s/test/e
   const handlers = {};
   const fields = {
     style: [], brand: 'Test shop', hasWebsite: '有', websiteUrl: 'https://example.com',
-    address: '', hasSocialLinks: '', lineUrl: '', facebookUrl: '', instagramUrl: '',
-    materialsConsent: '同意授權', businessIntro: '', services: '',
-    colors: '', name: 'Test', contact: 'test@example.com'
+    address: '測試營業地址', hasSocialLinks: '', lineUrl: '', facebookUrl: '', instagramUrl: '',
+    materialsConsent: '同意授權', materialsUrl: '', businessIntro: '', services: '',
+    colors: '白色與深綠色', name: 'Test', contact: 'test@example.com'
   };
   const element = () => ({
     dataset: {}, style: {}, children: [], focus() {}, addEventListener() {},
@@ -388,7 +388,7 @@ function frontend(fetcher, endpoint = 'https://script.google.com/macros/s/test/e
   const nodes = {
     '#consultForm': form, '#progressBar': element(), '#progressText': element(),
     '#resultCard': card, '#resultText': element(), '#submitStatus': status,
-    '#socialLinkFields': element(), '#backToTop': element()
+    '#socialLinkFields': element(), '#backToTop': element(), '#styleSelectionStatus': element()
   };
   const ctx = vm.createContext({
     document: { querySelector: key => nodes[key], createElement: element },
@@ -399,7 +399,7 @@ function frontend(fetcher, endpoint = 'https://script.google.com/macros/s/test/e
   vm.runInContext(fs.readFileSync('dist/script.js', 'utf8'), ctx);
   return {
     fields, status, button, card, fieldElements, nodes,
-    change: () => handlers.change(), submit: () => handlers.submit({ preventDefault() {} })
+    change: target => handlers.change({ target }), submit: () => handlers.submit({ preventDefault() {} })
   };
 }
 
@@ -414,12 +414,12 @@ test('unconfigured form never sends or claims success', async () => {
   assert.equal(ui.card.hidden, true);
 });
 
-test('successful submission renders all ten questions in the summary', async () => {
+test('successful submission renders all eleven questions in the summary', async () => {
   const ui = frontend(acknowledge);
   await ui.submit();
   assert.equal(ui.status.dataset.state, 'success');
   assert.equal(ui.card.hidden, false);
-  assert.equal(ui.nodes['#resultText'].children[0].children.length, 10);
+  assert.equal(ui.nodes['#resultText'].children[0].children.length, 11);
   assert.equal(ui.button.disabled, false);
 });
 
@@ -485,17 +485,19 @@ test('network failure preserves all new answers and reuses the same retry ID', a
   ui.fields.address = '測試地址，請勿公開';
   ui.fields.hasSocialLinks = '有';
   ui.fields.lineUrl = 'https://lin.ee/test';
+  ui.fields.materialsUrl = 'https://drive.google.com/drive/folders/test';
   await ui.submit();
   await ui.submit();
   assert.equal(ui.status.dataset.state, 'error');
   assert.equal(ui.fields.services, '商業攝影');
   assert.equal(ui.fields.address, '測試地址，請勿公開');
   assert.equal(ui.fields.lineUrl, 'https://lin.ee/test');
+  assert.equal(ui.fields.materialsUrl, 'https://drive.google.com/drive/folders/test');
   assert.equal(ids[0], ids[1]);
   assert.equal(ui.button.disabled, false);
 });
 
-test('address and labelled social links are saved by the unchanged deployed receiver', async () => {
+test('address, materials and labelled social links are saved by the unchanged deployed receiver', async () => {
   const app = backend();
   const ui = frontend(async (_url, options) => ({
     ok: true, json: async () => app.send(JSON.parse(options.body.get('payload')))
@@ -503,16 +505,69 @@ test('address and labelled social links are saved by the unchanged deployed rece
   Object.assign(ui.fields, {
     address: '台北市測試區測試路 12 號 3 樓', hasSocialLinks: '有',
     lineUrl: 'https://lin.ee/test', facebookUrl: 'https://www.facebook.com/test',
-    instagramUrl: 'https://www.instagram.com/test/'
+    instagramUrl: 'https://www.instagram.com/test/',
+    materialsUrl: 'https://drive.google.com/drive/folders/test', style: ['清爽簡約', '自然療癒']
   });
   await ui.submit();
   assert.equal(ui.status.dataset.state, 'success');
   assert.equal(app.rows[0].length, 13);
   const notes = app.rows[1][7];
   for (const text of [
-    '店家地址：' + ui.fields.address, '是否有社群連結：有', 'LINE 連結：' + ui.fields.lineUrl,
+    '店家地址：' + ui.fields.address, '品牌素材雲端連結：' + ui.fields.materialsUrl,
+    '是否有社群連結：有', 'LINE 連結：' + ui.fields.lineUrl,
     'Facebook（FB） 連結：' + ui.fields.facebookUrl, 'Instagram（IG） 連結：' + ui.fields.instagramUrl
   ]) assert.ok(notes.includes(text), text);
+  assert.equal(app.rows[1][4], '清爽簡約、自然療癒');
+});
+
+test('address and colors reject missing or whitespace-only answers', async () => {
+  for (const field of ['address', 'colors']) {
+    for (const value of ['', '   ']) {
+      let calls = 0;
+      const ui = frontend(async (...args) => { calls++; return acknowledge(...args); });
+      ui.fields[field] = value;
+      await ui.submit();
+      assert.equal(calls, 0, field);
+      assert.equal(ui.status.dataset.state, 'error');
+    }
+  }
+});
+
+test('a third style choice is reversed and deselection permits a replacement', () => {
+  const ui = frontend(acknowledge);
+  ui.fields.style = ['清爽簡約', '自然療癒', '溫暖親切'];
+  const target = { name: 'style', get checked() { return ui.fields.style.includes('溫暖親切'); },
+    set checked(value) { if (!value) ui.fields.style = ui.fields.style.filter(style => style !== '溫暖親切'); } };
+  ui.change(target);
+  assert.deepEqual(ui.fields.style, ['清爽簡約', '自然療癒']);
+  assert.ok(ui.nodes['#styleSelectionStatus'].textContent.includes('請先取消'));
+  ui.fields.style = ['自然療癒', '溫暖親切'];
+  ui.change(target);
+  assert.equal(target.checked, true);
+  assert.ok(ui.nodes['#styleSelectionStatus'].textContent.includes('已選擇 2 項'));
+});
+
+test('submission also blocks more than two styles if change handling is bypassed', async () => {
+  let calls = 0;
+  const ui = frontend(async (...args) => { calls++; return acknowledge(...args); });
+  ui.fields.style = ['清爽簡約', '自然療癒', '溫暖親切'];
+  await ui.submit();
+  assert.equal(calls, 0);
+  assert.equal(ui.status.dataset.state, 'error');
+  assert.ok(ui.status.textContent.includes('最多只能選擇 2 項'));
+});
+
+test('materials link rejects unsafe protocols, deceptive hosts and credentials', async () => {
+  for (const value of ['javascript:alert(1)', 'http://drive.google.com/drive/folders/test',
+    'https://drive.google.com.example.com/test', 'https://drive.google.com@unrelated.example/test',
+    'https://user:pass@drive.google.com/drive/folders/test']) {
+    let calls = 0;
+    const ui = frontend(async (...args) => { calls++; return acknowledge(...args); });
+    ui.fields.materialsUrl = value;
+    await ui.submit();
+    assert.equal(calls, 0, value);
+    assert.ok(ui.status.textContent.includes('Google 雲端硬碟'));
+  }
 });
 
 test('choosing yes for social links needs at least one link', async () => {
@@ -580,12 +635,13 @@ test('maximum length new answers survive the existing notes limit without losing
     address: '址'.repeat(500), hasSocialLinks: '有',
     lineUrl: longUrl('https://lin.ee/'), facebookUrl: longUrl('https://facebook.com/'),
     instagramUrl: longUrl('https://instagram.com/'), websiteUrl: 'https://example.com/' + 'z'.repeat(1980),
-    businessIntro: '介'.repeat(1000), services: '服'.repeat(1000)
+    businessIntro: '介'.repeat(1000), services: '服'.repeat(1000),
+    materialsUrl: longUrl('https://drive.google.com/drive/folders/')
   });
   await ui.submit();
   assert.equal(ui.status.dataset.state, 'success');
   assert.ok(payload.references.length <= 5000);
-  for (const field of ['address', 'lineUrl', 'facebookUrl', 'instagramUrl']) assert.ok(app.rows[1][7].includes(ui.fields[field]));
+  for (const field of ['address', 'materialsUrl', 'lineUrl', 'facebookUrl', 'instagramUrl']) assert.ok(app.rows[1][7].includes(ui.fields[field]));
   assert.equal(app.rows[1][9], ui.fields.websiteUrl);
   assert.equal(app.rows[1][11], ui.fields.businessIntro);
   assert.equal(app.rows[1][12], ui.fields.services);

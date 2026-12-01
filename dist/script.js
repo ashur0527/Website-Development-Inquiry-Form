@@ -5,7 +5,9 @@ const resultCard = document.querySelector('#resultCard');
 const resultText = document.querySelector('#resultText');
 const submitButton = form.querySelector('button[type="submit"]');
 const submitStatus = document.querySelector('#submitStatus');
-const textFields = ['brand', 'address', 'hasWebsite', 'websiteUrl', 'hasSocialLinks', 'lineUrl', 'facebookUrl', 'instagramUrl', 'materialsConsent', 'businessIntro', 'services', 'name', 'contact', 'colors'];
+const textFields = ['brand', 'address', 'hasWebsite', 'websiteUrl', 'hasSocialLinks', 'lineUrl', 'facebookUrl', 'instagramUrl', 'materialsConsent', 'materialsUrl', 'businessIntro', 'services', 'name', 'contact', 'colors'];
+const styleSelectionStatus = document.querySelector('#styleSelectionStatus');
+const maxStyles = 2;
 const socialPlatforms = [
   { field: 'lineUrl', label: 'LINE', domains: ['line.me', 'lin.ee', 'line.biz'] },
   { field: 'facebookUrl', label: 'Facebook（FB）', domains: ['facebook.com', 'fb.com', 'fb.me', 'fb.watch'] },
@@ -47,12 +49,23 @@ function updateProgress() {
   const completed = [
     getValue('brand'), getValue('address'), getValue('hasWebsite'), getValue('websiteUrl'),
     getValue('hasSocialLinks') === '沒有' || (getValue('hasSocialLinks') === '有' && socialPlatforms.some(({ field }) => getValue(field))),
-    getValue('materialsConsent'),
+    getValue('materialsConsent'), getValue('materialsUrl'),
     getValue('businessIntro'), getValue('services'), getValue('name') && getValue('contact'),
-    getCheckedValues('style').length || getValue('colors')
+    getValue('colors')
   ].filter(Boolean).length;
-  progressBar.style.width = `${Math.round(completed / 10 * 100)}%`;
-  progressText.textContent = `已完成 ${completed} / 10 項`;
+  progressBar.style.width = `${Math.round(completed / 11 * 100)}%`;
+  progressText.textContent = `已完成 ${completed} / 11 項`;
+}
+
+function updateStyleSelection(input) {
+  let count = getCheckedValues('style').length;
+  if (count > maxStyles && input?.name === 'style' && input.checked) {
+    input.checked = false;
+    count = getCheckedValues('style').length;
+    styleSelectionStatus.textContent = '最多只能選擇 2 項；請先取消已選風格，再選擇其他項目。';
+  } else {
+    styleSelectionStatus.textContent = `最多選擇 2 項，目前已選擇 ${count} 項。`;
+  }
 }
 
 function addRow(list, label, value) {
@@ -74,7 +87,7 @@ function buildPayload() {
   // The deployed receiver stores these labelled answers in its existing notes column.
   if (payload.hasSocialLinks !== '有') socialPlatforms.forEach(({ field }) => { payload[field] = ''; });
   const additions = [
-    ['店家地址', payload.address], ['是否有社群連結', payload.hasSocialLinks],
+    ['店家地址', payload.address], ['品牌素材雲端連結', payload.materialsUrl], ['是否有社群連結', payload.hasSocialLinks],
     ...socialPlatforms.map(({ field, label }) => [label + ' 連結', payload[field]])
   ];
   const original = [
@@ -92,7 +105,7 @@ function buildPayload() {
 }
 
 form.addEventListener('input', updateProgress);
-form.addEventListener('change', () => { syncWebsiteField(); syncSocialFields(); updateProgress(); });
+form.addEventListener('change', event => { syncWebsiteField(); syncSocialFields(); updateStyleSelection(event.target); updateProgress(); });
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submitting) return;
@@ -100,13 +113,28 @@ form.addEventListener('submit', async event => {
   syncSocialFields();
   if (!form.reportValidity()) return;
   const payload = buildPayload();
-  const required = ['brand', 'hasWebsite', 'websiteUrl', 'materialsConsent', 'name', 'contact'];
+  const required = ['brand', 'address', 'hasWebsite', 'websiteUrl', 'materialsConsent', 'name', 'contact', 'colors'];
   const missing = required.find(field => !payload[field]);
   submitStatus.dataset.state = 'error';
   if (missing) {
     submitStatus.textContent = '請完成標示為必填的欄位，再送出諮詢。';
     form.querySelector(`[name="${missing}"]`).focus();
     return;
+  }
+  if (payload.style.length > maxStyles) {
+    submitStatus.textContent = '網站風格最多只能選擇 2 項，請取消多選的項目後再送出。';
+    form.querySelector('input[name="style"]:checked').focus();
+    return;
+  }
+  if (payload.materialsUrl) {
+    try {
+      const url = new URL(payload.materialsUrl);
+      if (url.protocol !== 'https:' || url.hostname !== 'drive.google.com' || url.username || url.password) throw new Error('Invalid Drive URL');
+    } catch {
+      submitStatus.textContent = '請貼上以 https://drive.google.com/ 開頭的 Google 雲端硬碟分享連結。';
+      form.elements.materialsUrl.focus();
+      return;
+    }
   }
   if (payload.hasWebsite === '有') {
     try {
@@ -183,6 +211,7 @@ form.addEventListener('submit', async event => {
     addRow(list, '社群平台連結', payload.hasSocialLinks === '沒有' ? '目前沒有社群連結' :
       socialPlatforms.filter(({ field }) => payload[field]).map(({ field, label }) => `${label}：${payload[field]}`).join('\n'));
     addRow(list, '素材使用授權', payload.materialsConsent);
+    addRow(list, '品牌素材雲端連結', payload.materialsUrl);
     addRow(list, '商家簡介與特色', payload.businessIntro);
     addRow(list, '產品或服務介紹', payload.services);
     addRow(list, '聯絡人資訊', [payload.name, payload.contact].join(' / '));
@@ -204,6 +233,7 @@ form.addEventListener('submit', async event => {
 
 syncWebsiteField();
 syncSocialFields();
+updateStyleSelection();
 updateProgress();
 document.querySelector('#backToTop').addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
