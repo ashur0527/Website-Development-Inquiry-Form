@@ -148,12 +148,13 @@ form.addEventListener('submit', async event => {
   }
   if (payload.hasSocialLinks === '有') {
     if (!socialPlatforms.some(({ field }) => payload[field])) {
-      submitStatus.textContent = '請至少提供一個社群平台的連結，或選擇「目前沒有社群連結」。';
+      submitStatus.textContent = '請至少提供一個社群平台連結或 LINE ID，或選擇「目前沒有社群連結」。';
       form.elements.lineUrl.focus();
       return;
     }
     for (const { field, label, domains } of socialPlatforms) {
       if (!payload[field]) continue;
+      if (field === 'lineUrl' && /^@?[A-Za-z0-9._-]+$/.test(payload[field])) continue;
       try {
         const url = new URL(payload[field]);
         if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
@@ -161,7 +162,9 @@ form.addEventListener('submit', async event => {
           throw new Error('Invalid social URL');
         }
       } catch {
-        submitStatus.textContent = `請在 ${label} 欄位填寫該平台以 https:// 或 http:// 開頭的完整連結。`;
+        submitStatus.textContent = field === 'lineUrl'
+          ? '請填寫 LINE 完整連結或 LINE ID（可含開頭的 @，帳號限英文字母、數字、半形句點、底線與連字號）。'
+          : `請在 ${label} 欄位填寫該平台以 https:// 或 http:// 開頭的完整連結。`;
         form.elements[field].focus();
         return;
       }

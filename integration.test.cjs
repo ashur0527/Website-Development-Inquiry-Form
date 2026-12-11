@@ -582,6 +582,42 @@ test('choosing yes for social links needs at least one link', async () => {
   assert.equal(calls, 1);
 });
 
+test('LINE IDs and URLs survive submission, receiver storage and success summary', async () => {
+  for (const value of ['@your_account', 'private.id-123', '  @Account_123  ', 'https://lin.ee/test', 'https://line.me/ti/p/~private.id']) {
+    const app = backend();
+    let payload;
+    const ui = frontend(async (_url, options) => {
+      payload = JSON.parse(options.body.get('payload'));
+      return { ok: true, json: async () => app.send(payload) };
+    });
+    ui.fields.hasSocialLinks = '有';
+    ui.fields.lineUrl = value;
+    await ui.submit();
+    assert.equal(ui.status.dataset.state, 'success', value);
+    assert.equal(payload.lineUrl, value.trim());
+    assert.ok(app.rows[1][7].includes('LINE 連結：' + value.trim()));
+    const rows = ui.nodes['#resultText'].children[0].children;
+    assert.ok(rows.some(row => row.children[1].textContent.includes('LINE：' + value.trim())));
+  }
+});
+
+test('invalid LINE IDs and IDs in other platform fields are rejected', async () => {
+  for (const [field, value] of [
+    ['lineUrl', '@'], ['lineUrl', '@@account'], ['lineUrl', '@account name'],
+    ['lineUrl', 'private id'], ['lineUrl', '@account/path'], ['lineUrl', '@<script>'],
+    ['facebookUrl', '@account'], ['instagramUrl', '@account']
+  ]) {
+    let calls = 0;
+    const ui = frontend(async () => { calls++; });
+    ui.fields.hasSocialLinks = '有';
+    ui.fields[field] = value;
+    await ui.submit();
+    assert.equal(calls, 0, value);
+    assert.equal(ui.status.dataset.state, 'error');
+    if (field === 'lineUrl') assert.ok(ui.status.textContent.includes('LINE ID'));
+  }
+});
+
 test('switching off social links excludes hidden URLs and switching back restores input', async () => {
   let payload;
   const ui = frontend(async (url, options) => {

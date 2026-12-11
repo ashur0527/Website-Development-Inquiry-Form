@@ -61,13 +61,13 @@
 
           <div class="form-section" role="group" aria-labelledby="social-heading" aria-describedby="social-hint">
             <h2 id="social-heading">商家社群平台連結<span class="field-tag optional">選填</span></h2>
-            <p class="field-hint" id="social-hint">是否有 LINE、Facebook 或 Instagram？如有，請在對應平台欄位貼上完整連結；未使用的平台可留白。</p>
+            <p class="field-hint" id="social-hint">是否有 LINE、Facebook 或 Instagram？LINE 可填完整連結或 LINE ID（含 @ 開頭的帳號，官方或私人帳號皆可）；Facebook、Instagram 請貼上完整連結，未使用的平台可留白。</p>
             <div class="radio-stack two-column">
               <label><input type="radio" name="hasSocialLinks" value="有" /><span>有，提供社群連結</span></label>
               <label><input type="radio" name="hasSocialLinks" value="沒有" /><span>目前沒有社群連結</span></label>
             </div>
             <div class="social-link-fields" id="socialLinkFields" hidden>
-              <label for="lineUrl"><span>LINE 連結</span><input id="lineUrl" name="lineUrl" type="text" inputmode="url" maxlength="1000" spellcheck="false" autocomplete="off" placeholder="https://lin.ee/… 或 https://line.me/…" disabled /></label>
+              <label for="lineUrl"><span>LINE 連結／ID</span><input id="lineUrl" name="lineUrl" type="text" maxlength="1000" spellcheck="false" autocomplete="off" aria-describedby="social-hint" placeholder="@your_account、your_id 或 https://lin.ee/…" disabled /></label>
               <label for="facebookUrl"><span>Facebook（FB）連結</span><input id="facebookUrl" name="facebookUrl" type="text" inputmode="url" maxlength="1000" spellcheck="false" autocomplete="off" placeholder="請貼上 Facebook 粉絲專頁的完整網址" disabled /></label>
               <label for="instagramUrl"><span>Instagram（IG）連結</span><input id="instagramUrl" name="instagramUrl" type="text" inputmode="url" maxlength="1000" spellcheck="false" autocomplete="off" placeholder="請貼上 Instagram 商家帳號的完整網址" disabled /></label>
             </div>
